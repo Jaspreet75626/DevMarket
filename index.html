@@ -1,0 +1,945 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DevMarket — Developer Tools Marketplace</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,400;0,500;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+
+    <script type="text/babel">
+      const { useState, useMemo, useCallback, useEffect, useRef } = React;
+
+      // ═══════════════════════════════════════════════════════════════
+      // DATA
+      // ═══════════════════════════════════════════════════════════════
+
+      const CATEGORIES = [
+        { id: "all", label: "All Tools" },
+        { id: "ai", label: "AI / ML" },
+        { id: "devops", label: "DevOps" },
+        { id: "design", label: "Design" },
+        { id: "analytics", label: "Analytics" },
+        { id: "security", label: "Security" },
+        { id: "database", label: "Database" },
+      ];
+
+      const SORT_OPTIONS = [
+        { value: "featured", label: "Featured" },
+        { value: "price-asc", label: "Price: Low → High" },
+        { value: "price-desc", label: "Price: High → Low" },
+        { value: "rating", label: "Top Rated" },
+        { value: "newest", label: "Newest" },
+      ];
+
+      const PRODUCTS = [
+        {
+          id: 1,
+          name: "NeuralDeploy",
+          tagline: "Ship ML models in minutes, not weeks",
+          category: "ai",
+          price: 49,
+          rating: 4.9,
+          reviews: 1284,
+          badge: "Featured",
+          isNew: false,
+          tags: ["MLOps", "Deployment", "Auto-scaling"],
+          description:
+            "Production-grade ML deployment platform with one-click scaling, A/B testing, and real-time monitoring. Supports PyTorch, TensorFlow, and ONNX out of the box.",
+          icon: "🧠",
+          accent: "#00ff88",
+          users: "12,400+",
+          since: 2022,
+        },
+        {
+          id: 2,
+          name: "PipelineOS",
+          tagline: "CI/CD that actually makes sense",
+          category: "devops",
+          price: 29,
+          rating: 4.8,
+          reviews: 3102,
+          badge: "Popular",
+          isNew: false,
+          tags: ["CI/CD", "Kubernetes", "GitOps"],
+          description:
+            "Visual pipeline builder with drag-and-drop stages, automatic rollbacks, and integrated secrets management. Connects to any Git provider.",
+          icon: "⚙️",
+          accent: "#ff6b35",
+          users: "34,200+",
+          since: 2021,
+        },
+        {
+          id: 3,
+          name: "DesignSyncPro",
+          tagline: "Design tokens that stay in sync — forever",
+          category: "design",
+          price: 19,
+          rating: 4.7,
+          reviews: 876,
+          badge: null,
+          isNew: true,
+          tags: ["Design Tokens", "Figma", "Component Library"],
+          description:
+            "Bi-directional sync between Figma and your codebase. Automatically generates typed CSS variables, Tailwind config, and component props on every design change.",
+          icon: "🎨",
+          accent: "#c084fc",
+          users: "8,100+",
+          since: 2023,
+        },
+        {
+          id: 4,
+          name: "PulseMetrics",
+          tagline: "Analytics your whole team will actually use",
+          category: "analytics",
+          price: 39,
+          rating: 4.6,
+          reviews: 2201,
+          badge: null,
+          isNew: false,
+          tags: ["Dashboards", "Real-time", "No-code"],
+          description:
+            "Beautiful, no-code analytics dashboards with sub-second query times. Connect to any data source — Postgres, BigQuery, Snowflake, or your REST API.",
+          icon: "📊",
+          accent: "#38bdf8",
+          users: "19,700+",
+          since: 2021,
+        },
+        {
+          id: 5,
+          name: "VaultShield",
+          tagline: "Zero-trust secrets management, simplified",
+          category: "security",
+          price: 59,
+          rating: 4.9,
+          reviews: 654,
+          badge: "Enterprise",
+          isNew: false,
+          tags: ["Secrets", "Zero-trust", "Compliance"],
+          description:
+            "Military-grade secrets management with SOC2 compliance built in. Fine-grained RBAC, automatic rotation, and full audit logs across all environments.",
+          icon: "🔐",
+          accent: "#f59e0b",
+          users: "5,300+",
+          since: 2022,
+        },
+        {
+          id: 6,
+          name: "QueryForge",
+          tagline: "The last database IDE you'll ever need",
+          category: "database",
+          price: 25,
+          rating: 4.8,
+          reviews: 4410,
+          badge: "Popular",
+          isNew: false,
+          tags: ["SQL", "AI Assist", "Collaboration"],
+          description:
+            "AI-powered SQL editor with intelligent autocomplete, visual query builder, and real-time collaboration. Supports 40+ databases with one-click connect.",
+          icon: "🗄️",
+          accent: "#34d399",
+          users: "48,900+",
+          since: 2020,
+        },
+        {
+          id: 7,
+          name: "PromptLab",
+          tagline: "Engineer, test, and deploy prompts at scale",
+          category: "ai",
+          price: 35,
+          rating: 4.7,
+          reviews: 932,
+          badge: null,
+          isNew: true,
+          tags: ["LLMs", "Prompt Engineering", "Evaluation"],
+          description:
+            "Professional prompt engineering workbench with version control, A/B testing, automated evaluation, and one-click deployment to production.",
+          icon: "✨",
+          accent: "#818cf8",
+          users: "11,200+",
+          since: 2023,
+        },
+        {
+          id: 8,
+          name: "ContainerFleet",
+          tagline: "Multi-cloud container orchestration, unified",
+          category: "devops",
+          price: 79,
+          rating: 4.5,
+          reviews: 1876,
+          badge: null,
+          isNew: false,
+          tags: ["Docker", "Multi-cloud", "Cost Optimization"],
+          description:
+            "Manage containers across AWS, GCP, and Azure from a single pane of glass. Built-in cost optimization and automatic workload placement.",
+          icon: "🚀",
+          accent: "#fb7185",
+          users: "22,500+",
+          since: 2021,
+        },
+        {
+          id: 9,
+          name: "IconSmith",
+          tagline: "10,000 icons. Every style. API-first.",
+          category: "design",
+          price: 9,
+          rating: 4.6,
+          reviews: 5621,
+          badge: null,
+          isNew: false,
+          tags: ["Icons", "API", "SVG"],
+          description:
+            "The most comprehensive icon library with a powerful REST API. Generate custom icon sets, adjust styles on the fly, and embed directly via CDN.",
+          icon: "🎯",
+          accent: "#f472b6",
+          users: "67,000+",
+          since: 2020,
+        },
+        {
+          id: 10,
+          name: "DataSentinel",
+          tagline: "Catch data quality issues before users do",
+          category: "analytics",
+          price: 45,
+          rating: 4.8,
+          reviews: 743,
+          badge: "Featured",
+          isNew: true,
+          tags: ["Data Quality", "Alerts", "dbt"],
+          description:
+            "Automated data quality monitoring with ML-powered anomaly detection. Integrates with dbt, Airflow, and your existing data stack in under 10 minutes.",
+          icon: "🛡️",
+          accent: "#22d3ee",
+          users: "6,800+",
+          since: 2023,
+        },
+        {
+          id: 11,
+          name: "PenTest Cloud",
+          tagline: "Continuous penetration testing, automated",
+          category: "security",
+          price: 89,
+          rating: 4.7,
+          reviews: 412,
+          badge: "Enterprise",
+          isNew: false,
+          tags: ["Pen Testing", "OWASP", "CVE Scanning"],
+          description:
+            "Automated penetration testing that runs continuously in staging. Catches vulnerabilities before production with detailed remediation guides.",
+          icon: "🕵️",
+          accent: "#f87171",
+          users: "3,200+",
+          since: 2022,
+        },
+        {
+          id: 12,
+          name: "EdgeDB Studio",
+          tagline: "Graph-relational database, visually",
+          category: "database",
+          price: 0,
+          rating: 4.9,
+          reviews: 2087,
+          badge: "Free",
+          isNew: false,
+          tags: ["EdgeDB", "Graph", "Schema Design"],
+          description:
+            "A beautiful visual studio for EdgeDB. Design schemas with a drag-and-drop interface, explore data relationships, and run queries with AI assistance.",
+          icon: "💎",
+          accent: "#a78bfa",
+          users: "29,100+",
+          since: 2022,
+        },
+      ];
+
+      // ═══════════════════════════════════════════════════════════════
+      // HOOKS
+      // ═══════════════════════════════════════════════════════════════
+
+      /** Handles all filtering, searching, and sorting of products */
+      function useProducts() {
+        const [search, setSearch] = useState("");
+        const [category, setCategory] = useState("all");
+        const [sort, setSort] = useState("featured");
+
+        const filtered = useMemo(() => {
+          let result = [...PRODUCTS];
+          if (category !== "all")
+            result = result.filter((p) => p.category === category);
+          if (search.trim()) {
+            const q = search.toLowerCase();
+            result = result.filter(
+              (p) =>
+                p.name.toLowerCase().includes(q) ||
+                p.tagline.toLowerCase().includes(q) ||
+                p.tags.some((t) => t.toLowerCase().includes(q)),
+            );
+          }
+          switch (sort) {
+            case "price-asc":
+              result.sort((a, b) => a.price - b.price);
+              break;
+            case "price-desc":
+              result.sort((a, b) => b.price - a.price);
+              break;
+            case "rating":
+              result.sort((a, b) => b.rating - a.rating);
+              break;
+            case "newest":
+              result.sort((a, b) => b.since - a.since);
+              break;
+            default:
+              result.sort((a, b) => (b.badge ? 1 : 0) - (a.badge ? 1 : 0));
+          }
+          return result;
+        }, [search, category, sort]);
+
+        return {
+          products: filtered,
+          search,
+          setSearch,
+          category,
+          setCategory,
+          sort,
+          setSort,
+        };
+      }
+
+      /** Persists wishlisted product IDs to localStorage */
+      function useWishlist() {
+        const [wishlist, setWishlist] = useState(() => {
+          try {
+            return JSON.parse(
+              localStorage.getItem("devmarket_wishlist") || "[]",
+            );
+          } catch {
+            return [];
+          }
+        });
+
+        useEffect(() => {
+          localStorage.setItem("devmarket_wishlist", JSON.stringify(wishlist));
+        }, [wishlist]);
+
+        const toggle = useCallback(
+          (id) =>
+            setWishlist((prev) =>
+              prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+            ),
+          [],
+        );
+
+        const isWishlisted = useCallback(
+          (id) => wishlist.includes(id),
+          [wishlist],
+        );
+        return { wishlist, toggle, isWishlisted, count: wishlist.length };
+      }
+
+      /** Simple toast notification queue */
+      function useToast() {
+        const [toasts, setToasts] = useState([]);
+        const show = useCallback((msg) => {
+          const id = Date.now();
+          setToasts((prev) => [...prev, { id, msg }]);
+          setTimeout(
+            () => setToasts((prev) => prev.filter((t) => t.id !== id)),
+            2500,
+          );
+        }, []);
+        return { toasts, show };
+      }
+
+      /** Simulates async data loading */
+      function useLoading(ms = 1000) {
+        const [loading, setLoading] = useState(true);
+        useEffect(() => {
+          const t = setTimeout(() => setLoading(false), ms);
+          return () => clearTimeout(t);
+        }, []);
+        return loading;
+      }
+
+      // ═══════════════════════════════════════════════════════════════
+      // UTILITY
+      // ═══════════════════════════════════════════════════════════════
+
+      function fmtPrice(price) {
+        if (price === 0) return { label: "Free", cls: "price-free" };
+        return { label: `$${price}`, cls: "" };
+      }
+
+      function badgeClass(badge) {
+        const map = {
+          Featured: "badge-featured",
+          Popular: "badge-popular",
+          Enterprise: "badge-enterprise",
+          Free: "badge-free",
+        };
+        return map[badge] || "badge-featured";
+      }
+
+      // ═══════════════════════════════════════════════════════════════
+      // COMPONENTS
+      // ═══════════════════════════════════════════════════════════════
+
+      /* ── Skeleton loading card ──────────────────────────────── */
+      function SkeletonCard() {
+        return (
+          <div className="skeleton-card">
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <div
+                className="skeleton"
+                style={{ width: 48, height: 48, borderRadius: 12 }}
+              />
+              <div
+                className="skeleton"
+                style={{ width: 64, height: 22, borderRadius: 99 }}
+              />
+            </div>
+            <div className="skeleton" style={{ height: 20, width: "60%" }} />
+            <div className="skeleton" style={{ height: 14, width: "90%" }} />
+            <div className="skeleton" style={{ height: 14, width: "75%" }} />
+            <div style={{ display: "flex", gap: 6 }}>
+              <div
+                className="skeleton"
+                style={{ height: 22, width: 60, borderRadius: 99 }}
+              />
+              <div
+                className="skeleton"
+                style={{ height: 22, width: 50, borderRadius: 99 }}
+              />
+            </div>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                borderTop: "1px solid var(--border)",
+                paddingTop: 12,
+              }}
+            >
+              <div className="skeleton" style={{ height: 24, width: 50 }} />
+              <div className="skeleton" style={{ height: 24, width: 80 }} />
+            </div>
+          </div>
+        );
+      }
+
+      /* ── Individual product card ───────────────────────────── */
+      function ProductCard({ product, onOpen, isWishlisted, onWishlist }) {
+        const { label, cls } = fmtPrice(product.price);
+
+        return (
+          <div
+            className="card"
+            style={{ "--card-accent": product.accent }}
+            onClick={() => onOpen(product)}
+          >
+            {/* Header row: icon + badges */}
+            <div className="card-top">
+              <div className="card-icon">{product.icon}</div>
+              <div className="card-badges">
+                {product.badge && (
+                  <span className={`badge ${badgeClass(product.badge)}`}>
+                    {product.badge}
+                  </span>
+                )}
+                {product.isNew && <span className="badge badge-new">New</span>}
+              </div>
+            </div>
+
+            {/* Name & tagline */}
+            <div>
+              <div className="card-name">{product.name}</div>
+              <div className="card-tagline">{product.tagline}</div>
+            </div>
+
+            {/* Tags */}
+            <div className="card-tags">
+              {product.tags.map((tag) => (
+                <span key={tag} className="tag">
+                  {tag}
+                </span>
+              ))}
+            </div>
+
+            {/* Footer: price + rating + wishlist */}
+            <div className="card-footer">
+              <div className={`card-price ${cls}`}>
+                {label}
+                {product.price > 0 && (
+                  <span className="price-suffix"> /mo</span>
+                )}
+              </div>
+              <div className="card-meta">
+                <div className="rating">
+                  <span className="star">★</span>
+                  <span>{product.rating}</span>
+                  <span style={{ color: "var(--text-3)" }}>
+                    ({product.reviews.toLocaleString()})
+                  </span>
+                </div>
+                {/* Stop propagation so clicking heart doesn't open modal */}
+                <button
+                  className={`wish-btn ${isWishlisted ? "active" : ""}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onWishlist(product.id);
+                  }}
+                  aria-label={
+                    isWishlisted ? "Remove from wishlist" : "Add to wishlist"
+                  }
+                >
+                  {isWishlisted ? "♥" : "♡"}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      /* ── Product detail modal ──────────────────────────────── */
+      function ProductModal({
+        product,
+        onClose,
+        isWishlisted,
+        onWishlist,
+        onToast,
+      }) {
+        const { label, cls } = fmtPrice(product.price);
+
+        // Prevent background scroll while modal is open
+        useEffect(() => {
+          document.body.style.overflow = "hidden";
+          return () => {
+            document.body.style.overflow = "";
+          };
+        }, []);
+
+        return (
+          <div className="overlay" onClick={onClose}>
+            <div className="modal" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-header">
+                <div className="modal-icon-wrap">
+                  <div className="modal-icon">{product.icon}</div>
+                  <div className="card-badges">
+                    {product.badge && (
+                      <span className={`badge ${badgeClass(product.badge)}`}>
+                        {product.badge}
+                      </span>
+                    )}
+                    {product.isNew && (
+                      <span className="badge badge-new">New</span>
+                    )}
+                  </div>
+                </div>
+                <button
+                  className="close-btn"
+                  onClick={onClose}
+                  aria-label="Close modal"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="modal-body">
+                <div className="modal-name">{product.name}</div>
+                <div className="modal-tagline">{product.tagline}</div>
+
+                {/* Price display */}
+                <div className="modal-price-line">
+                  <span className={`modal-price ${cls}`}>{label}</span>
+                  {product.price > 0 && (
+                    <span
+                      style={{ color: "var(--text-3)", fontSize: "0.9rem" }}
+                    >
+                      /month · billed annually
+                    </span>
+                  )}
+                </div>
+
+                <p className="modal-desc">{product.description}</p>
+
+                {/* Stats grid */}
+                <div className="modal-details">
+                  <div className="detail-item">
+                    <div className="detail-label">Rating</div>
+                    <div className="detail-value" style={{ color: "#fbbf24" }}>
+                      ★ {product.rating} / 5
+                    </div>
+                  </div>
+                  <div className="detail-item">
+                    <div className="detail-label">Reviews</div>
+                    <div className="detail-value">
+                      {product.reviews.toLocaleString()}
+                    </div>
+                  </div>
+                  <div className="detail-item">
+                    <div className="detail-label">Active Users</div>
+                    <div className="detail-value">{product.users}</div>
+                  </div>
+                  <div className="detail-item">
+                    <div className="detail-label">Launched</div>
+                    <div className="detail-value">{product.since}</div>
+                  </div>
+                </div>
+
+                {/* Tags */}
+                <div className="card-tags" style={{ marginBottom: 24 }}>
+                  {product.tags.map((tag) => (
+                    <span key={tag} className="tag">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+
+                {/* CTA buttons */}
+                <div className="modal-cta">
+                  <button
+                    className="btn btn-accent btn-full"
+                    onClick={() => {
+                      onToast(`Redirecting to ${product.name}…`);
+                      onClose();
+                    }}
+                  >
+                    {product.price === 0
+                      ? "Get for Free →"
+                      : "Start Free Trial →"}
+                  </button>
+                  <button
+                    className={`btn btn-ghost btn-full wish-btn ${isWishlisted ? "active" : ""}`}
+                    style={{ color: isWishlisted ? "var(--red)" : undefined }}
+                    onClick={() => {
+                      onWishlist(product.id);
+                      onToast(
+                        isWishlisted
+                          ? `Removed from wishlist`
+                          : `Added to wishlist ♥`,
+                      );
+                    }}
+                  >
+                    {isWishlisted ? "♥ Wishlisted" : "♡ Add to Wishlist"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      /* ── Toast stack ───────────────────────────────────────── */
+      function ToastContainer({ toasts }) {
+        return (
+          <div className="toast-container">
+            {toasts.map((t) => (
+              <div key={t.id} className="toast">
+                {t.msg}
+              </div>
+            ))}
+          </div>
+        );
+      }
+
+      /* ── Nav bar ───────────────────────────────────────────── */
+      function Nav({ wishCount }) {
+        return (
+          <nav className="nav">
+            <div className="container">
+              <div className="nav-inner">
+                <a href="#" className="logo">
+                  <div className="logo-dot" />
+                  DevMarket
+                </a>
+                <div className="nav-actions">
+                  <button
+                    className="btn btn-ghost wishlist-btn"
+                    aria-label="Wishlist"
+                  >
+                    ♡ Wishlist
+                    {wishCount > 0 && (
+                      <span className="wishlist-count">{wishCount}</span>
+                    )}
+                  </button>
+                  <button className="btn btn-accent">Submit Tool</button>
+                </div>
+              </div>
+            </div>
+          </nav>
+        );
+      }
+
+      /* ── Hero section ──────────────────────────────────────── */
+      function Hero() {
+        return (
+          <section className="hero">
+            <div className="container">
+              <div className="hero-label">
+                <span
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: "50%",
+                    background: "var(--accent)",
+                    display: "inline-block",
+                  }}
+                />
+                180+ tools · Updated weekly
+              </div>
+              <h1>
+                The marketplace for <em>serious</em> dev tools
+              </h1>
+              <p className="hero-sub">
+                Handpicked SaaS products vetted by engineers. Ship faster, scale
+                smarter, and stop rebuilding what already exists.
+              </p>
+              <div className="hero-stats">
+                <div className="stat">
+                  <div className="stat-value">180+</div>
+                  <div className="stat-label">Tools Listed</div>
+                </div>
+                <div className="stat">
+                  <div className="stat-value">240K</div>
+                  <div className="stat-label">Developers</div>
+                </div>
+                <div className="stat">
+                  <div className="stat-value">4.8★</div>
+                  <div className="stat-label">Avg. Rating</div>
+                </div>
+                <div className="stat">
+                  <div className="stat-value">$0</div>
+                  <div className="stat-label">To Browse</div>
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      /* ── Toolbar: search, filters, sort ───────────────────── */
+      function Toolbar({
+        search,
+        setSearch,
+        category,
+        setCategory,
+        sort,
+        setSort,
+      }) {
+        return (
+          <div className="toolbar">
+            <div className="search-row">
+              {/* Search input */}
+              <div className="search-wrap">
+                <span className="search-icon">⌕</span>
+                <input
+                  className="search-input"
+                  type="text"
+                  placeholder="Search tools, tags, or categories…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+
+              {/* Sort dropdown */}
+              <select
+                className="sort-select"
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+                aria-label="Sort products"
+              >
+                {SORT_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Category filter chips */}
+            <div className="filter-row">
+              {CATEGORIES.map((c) => (
+                <button
+                  key={c.id}
+                  className={`filter-chip ${category === c.id ? "active" : ""}`}
+                  onClick={() => setCategory(c.id)}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      }
+
+      // ═══════════════════════════════════════════════════════════════
+      // ROOT APP
+      // ═══════════════════════════════════════════════════════════════
+
+      function App() {
+        const {
+          products,
+          search,
+          setSearch,
+          category,
+          setCategory,
+          sort,
+          setSort,
+        } = useProducts();
+        const { toggle, isWishlisted, count: wishCount } = useWishlist();
+        const { toasts, show: showToast } = useToast();
+        const loading = useLoading(1200); // Simulate initial data fetch
+
+        const [selected, setSelected] = useState(null);
+
+        // Close modal on Escape
+        useEffect(() => {
+          const handler = (e) => e.key === "Escape" && setSelected(null);
+          window.addEventListener("keydown", handler);
+          return () => window.removeEventListener("keydown", handler);
+        }, []);
+
+        const handleWishlist = useCallback(
+          (id) => {
+            const product = PRODUCTS.find((p) => p.id === id);
+            const wasWishlisted = isWishlisted(id);
+            toggle(id);
+            showToast(
+              wasWishlisted
+                ? `Removed ${product.name} from wishlist`
+                : `Added ${product.name} to wishlist ♥`,
+            );
+          },
+          [toggle, isWishlisted, showToast],
+        );
+
+        return (
+          <>
+            <Nav wishCount={wishCount} />
+
+            <main>
+              <Hero />
+
+              <div className="container">
+                <Toolbar
+                  search={search}
+                  setSearch={setSearch}
+                  category={category}
+                  setCategory={setCategory}
+                  sort={sort}
+                  setSort={setSort}
+                />
+
+                {/* Results meta line */}
+                <div className="results-meta">
+                  <div className="results-count">
+                    {loading ? (
+                      <span>Loading tools…</span>
+                    ) : (
+                      <span>
+                        Showing <strong>{products.length}</strong> of{" "}
+                        <strong>{PRODUCTS.length}</strong> tools
+                      </span>
+                    )}
+                  </div>
+                  {search && !loading && (
+                    <button
+                      className="btn btn-ghost"
+                      style={{ fontSize: "0.8rem", padding: "4px 12px" }}
+                      onClick={() => setSearch("")}
+                    >
+                      Clear search ✕
+                    </button>
+                  )}
+                </div>
+
+                {/* Product grid */}
+                <div className="grid">
+                  {loading ? (
+                    // Show skeleton cards while loading
+                    Array.from({ length: 6 }).map((_, i) => (
+                      <SkeletonCard key={i} />
+                    ))
+                  ) : products.length === 0 ? (
+                    // Empty state
+                    <div className="empty">
+                      <div className="empty-icon">🔍</div>
+                      <h3>No tools found</h3>
+                      <p>
+                        Try adjusting your search or filters to discover more
+                        tools.
+                      </p>
+                      <button
+                        className="btn btn-ghost"
+                        onClick={() => {
+                          setSearch("");
+                          setCategory("all");
+                        }}
+                        style={{ marginTop: 8 }}
+                      >
+                        Reset filters
+                      </button>
+                    </div>
+                  ) : (
+                    products.map((p) => (
+                      <ProductCard
+                        key={p.id}
+                        product={p}
+                        onOpen={setSelected}
+                        isWishlisted={isWishlisted(p.id)}
+                        onWishlist={handleWishlist}
+                      />
+                    ))
+                  )}
+                </div>
+              </div>
+            </main>
+
+            {/* Detail modal */}
+            {selected && (
+              <ProductModal
+                product={selected}
+                onClose={() => setSelected(null)}
+                isWishlisted={isWishlisted(selected.id)}
+                onWishlist={handleWishlist}
+                onToast={showToast}
+              />
+            )}
+
+            {/* Toast notifications */}
+            <ToastContainer toasts={toasts} />
+
+            <footer className="footer">
+              <div className="container">
+                <div className="footer-inner">
+                  <div className="footer-copy">
+                    © 2025 DevMarket — Built for builders
+                  </div>
+                  <div className="footer-links">
+                    <a href="#">About</a>
+                    <a href="#">Submit Tool</a>
+                    <a href="#">API</a>
+                    <a href="#">Twitter</a>
+                  </div>
+                </div>
+              </div>
+            </footer>
+          </>
+        );
+      }
+
+      // Mount the app
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
